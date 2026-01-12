@@ -1,0 +1,56 @@
+﻿@page "/"
+@using MyCoachManagement.Core.Interfaces
+@inject ITenantService TenantService
+
+<PageTitle>Dashboard - MyCoach Management</PageTitle>
+
+<div class="container mt-4">
+    <h1>Welcome to MyCoach Management</h1>
+    <p class="lead">Multi-tenant SaaS Coach Management System</p>
+
+    @if (TenantService.GetCurrentTenantId() != null)
+    {
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Coaches</h5>
+                        <p class="card-text">Manage your coaching staff</p>
+                        <a href="/coaches" class="btn btn-primary">View Coaches</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Clients</h5>
+                        <p class="card-text">Manage your clients</p>
+                        <a href="/clients" class="btn btn-primary">View Clients</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Sessions</h5>
+                        <p class="card-text">Schedule and manage coaching sessions</p>
+                        <a href="/sessions" class="btn btn-primary">View Sessions</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <h3>Recent Activity</h3>
+            <p>Your coaching dashboard will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning mt-4">
+            <h4>No Tenant Detected</h4>
+            <p>Please access the application using a tenant-specific subdomain (e.g., acme.localhost).</p>
+        </div>
+    }
+</div>
+
