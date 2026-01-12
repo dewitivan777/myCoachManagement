@@ -1,0 +1,182 @@
+@page "/clients"
+@using MyCoachManagement.Core.Entities
+@using MyCoachManagement.Infrastructure.Data
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext DbContext
+
+<PageTitle>Clients</PageTitle>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Clients</h1>
+        <button class="btn btn-primary" @onclick="ShowAddForm">Add New Client</button>
+    </div>
+
+    @if (showForm)
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">@(editingClient?.Id > 0 ? "Edit Client" : "Add New Client")</h5>
+                <EditForm Model="editingClient" OnValidSubmit="SaveClient">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">First Name</label>
+                            <InputText @bind-Value="editingClient!.FirstName" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Last Name</label>
+                            <InputText @bind-Value="editingClient!.LastName" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <InputText @bind-Value="editingClient!.Email" type="email" class="form-control" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Phone</label>
+                            <InputText @bind-Value="editingClient!.Phone" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <InputTextArea @bind-Value="editingClient!.Notes" class="form-control" rows="3" />
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Save</button>
+                        <button type="button" class="btn btn-secondary" @onclick="CancelEdit">Cancel</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    }
+
+    @if (clients == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else if (!clients.Any())
+    {
+        <div class="alert alert-info">No clients found. Add your first client to get started!</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Status</th>
+                        <th>Created Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var client in clients)
+                    {
+                        <tr>
+                            <td>@client.FirstName @client.LastName</td>
+                            <td>@client.Email</td>
+                            <td>@client.Phone</td>
+                            <td>
+                                <span class="badge @(client.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(client.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td>@client.CreatedDate.ToShortDateString()</td>
+                            <td>
+                                <button class="btn btn-sm btn-warning" @onclick="() => EditClient(client)">Edit</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Client>? clients;
+    private Client? editingClient;
+    private bool showForm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadClients();
+    }
+
+    private async Task LoadClients()
+    {
+        clients = await DbContext.Clients
+            .OrderBy(c => c.LastName)
+            .ThenBy(c => c.FirstName)
+            .ToListAsync();
+    }
+
+    private void ShowAddForm()
+    {
+        editingClient = new Client
+        {
+            FirstName = "",
+            LastName = "",
+            Email = ""
+        };
+        showForm = true;
+    }
+
+    private void EditClient(Client client)
+    {
+        editingClient = new Client
+        {
+            Id = client.Id,
+            TenantId = client.TenantId,
+            FirstName = client.FirstName,
+            LastName = client.LastName,
+            Email = client.Email,
+            Phone = client.Phone,
+            Notes = client.Notes,
+            IsActive = client.IsActive
+        };
+        showForm = true;
+    }
+
+    private async Task SaveClient()
+    {
+        if (editingClient == null) return;
+
+        if (editingClient.Id > 0)
+        {
+            var existing = await DbContext.Clients.FindAsync(editingClient.Id);
+            if (existing != null)
+            {
+                existing.FirstName = editingClient.FirstName;
+                existing.LastName = editingClient.LastName;
+                existing.Email = editingClient.Email;
+                existing.Phone = editingClient.Phone;
+                existing.Notes = editingClient.Notes;
+            }
+        }
+        else
+        {
+            DbContext.Clients.Add(editingClient);
+        }
+
+        await DbContext.SaveChangesAsync();
+        await LoadClients();
+        CancelEdit();
+    }
+
+    private void CancelEdit()
+    {
+        editingClient = null;
+        showForm = false;
+    }
+}
